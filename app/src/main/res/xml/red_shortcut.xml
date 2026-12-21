@@ -1,6 +1,8 @@
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:settingsActivity="br.com.xdplans.launcher.ShortcutSettings"
+    android:packageNames="com.google.android.apps.tv.launcherx"
     android:description="@string/red_description"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:canRetrieveWindowContent="false"
     android:canRequestFilterKeyEvents="true"
-    android:accessibilityFlags="flagRequestFilterKeyEvents" />
+    android:notificationTimeout="0" />

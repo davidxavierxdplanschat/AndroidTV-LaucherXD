@@ -39,7 +39,7 @@ fun Home(
     apps: List<Entry>?, catalog: Catalog, favorites: Set<String>, recent: List<String>,
     history: Boolean, blue: Boolean, open: (Entry) -> Unit, favorite: (String) -> Unit,
     isHome: Boolean, prompt: Boolean, dismiss: () -> Unit, define: () -> Unit,
-    redPress: Int, redActive: Boolean, accessibility: () -> Unit,
+    redPress: Int, shortcutStatus: String, accessibility: () -> Unit,
     toggleHistory: () -> Unit, toggleColor: () -> Unit, settings: () -> Unit
 ) {
     var config by remember(redPress) { mutableStateOf(false) }
@@ -68,11 +68,11 @@ fun Home(
                             Modifier.focusRequester(first), toggleHistory)
                         Action("Destaque · " + if (blue) "azul" else "vermelho XD", click = toggleColor)
                         Action(
-                            if (isHome) "Tela inicial padrão · É padrão"
+                            if (isHome) "Tela inicial padrão · XD selecionado"
                             else "Tela inicial padrão · Não é padrão · Definir",
                             click = if (isHome) settings else define
                         )
-                        Action("Botão vermelho · " + if (redActive) "Ativo · Gerenciar" else "Ativar em Acessibilidade",
+                        Action("Início e atalhos · $shortcutStatus",
                             click = accessibility)
                         Action("Configurações do Android TV", click = settings)
                         Action("Voltar", click = { config = false })
@@ -167,7 +167,7 @@ private fun Panel(modifier: Modifier, click: () -> Unit, hold: (() -> Unit)? = n
 }
 
 @Composable
-private fun Action(label: String, modifier: Modifier = Modifier, click: () -> Unit) {
+internal fun Action(label: String, modifier: Modifier = Modifier, click: () -> Unit) {
     Panel(modifier.padding(vertical = 5.dp), click) {
         Text(label, Modifier.padding(17.dp, 9.dp), color = Color.White, fontSize = 16.sp,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -236,7 +236,7 @@ private fun HomePrompt(define: () -> Unit, dismiss: () -> Unit) {
                 }
                 Text("Você quer deixar o Launcher XD como tela inicial padrão?",
                     color = Color.White, fontWeight = FontWeight.Bold, fontSize = 25.sp, lineHeight = 31.sp)
-                Text("O botão de início do controle abrirá o Launcher XD. Você pode mudar isso nas configurações da TV.",
+                Text("Escolha o XD para abrir seus apps sem anúncios. Depois vamos conferir o destino do botão HOME.",
                     color = muted, fontSize = 16.sp, lineHeight = 22.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     Action("Sim, deixar como padrão", Modifier.focusRequester(confirm), define)

@@ -19,6 +19,11 @@ class DefaultHome(private val context: Context) {
             runCatching { availableRole()?.isRoleHeld(RoleManager.ROLE_HOME) }
                 .getOrNull()?.let { return it }
         }
+        return routesToXd()
+    }
+
+    @Suppress("DEPRECATION")
+    fun routesToXd(): Boolean {
         val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         return runCatching {
             context.packageManager.resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY)

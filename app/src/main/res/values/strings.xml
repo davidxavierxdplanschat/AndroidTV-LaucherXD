@@ -1,4 +1,4 @@
 <resources>
-    <string name="red_name">Launcher XD · Botão vermelho</string>
-    <string name="red_description">Abre o Launcher XD com o botão vermelho do controle, inclusive em outros apps. Substitui a função original dessa tecla. O serviço recebe eventos de teclas, ignora as demais e não grava nem envia dados. Desative aqui para restaurar o botão.</string>
+    <string name="red_name">Launcher XD · Início e atalhos</string>
+    <string name="red_description">Escolha em Configuração se o XD deve abrir quando a tela inicial do Google TV aparecer ou ao pressionar o botão vermelho. O serviço pode receber mudanças de janela do Google TV e eventos de teclas. Não lê o conteúdo da tela, não grava nem envia dados. Desative aqui para restaurar o comportamento da TV.</string>
 </resources>

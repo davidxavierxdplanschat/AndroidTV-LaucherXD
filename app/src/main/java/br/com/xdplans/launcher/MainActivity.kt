@@ -20,6 +20,7 @@ class MainActivity : ComponentActivity() {
     private var refresh: Job? = null
 
     private var redPress by mutableIntStateOf(0)
+    private var shortcutPanel by mutableStateOf(false)
     private val home by lazy { DefaultHome(this) }
     private var isHome by mutableStateOf(false)
     private var prompt by mutableStateOf(false)
@@ -35,7 +36,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.action == RedShortcut.OPEN) redPress++
+        if (intent.action == RedShortcut.OPEN) {
+            redPress++
+            shortcutPanel = false
+            prefs.edit().putBoolean("shortcutsSeen", true).apply()
+        }
         checkOpening()
     }
 
@@ -48,15 +53,23 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         checkOpening()
         if (savedInstanceState != null) prompt = prompt && savedInstanceState.getBoolean("prompt")
+        shortcutPanel = !prefs.getBoolean("shortcutsSeen", false)
         recent = prefs.getString("recent", null)?.split(",").orEmpty()
         setContent {
             var favorites by remember { mutableStateOf(prefs.getStringSet("favorites", null).orEmpty()) }
             var history by remember { mutableStateOf(prefs.getBoolean("history", true)) }
             var blue by remember { mutableStateOf(prefs.getBoolean("blue", false)) }
+            if (!prompt && shortcutPanel) {
+                ShortcutPanel {
+                    shortcutPanel = false
+                    prefs.edit().putBoolean("shortcutsSeen", true).apply()
+                }
+                return@setContent
+            }
             Home(apps, catalog, favorites, recent, history, blue,
                 isHome = isHome, prompt = prompt,
-                redPress = redPress, redActive = RedShortcut.connected,
-                accessibility = { launchIntent(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+                redPress = redPress, shortcutStatus = if (RedShortcut.connected) "Acesso ativo" else "Configurar",
+                accessibility = { shortcutPanel = true },
                 dismiss = {
                     prompt = false
                     prefs.edit().putBoolean("skipHomePrompt", true).apply()

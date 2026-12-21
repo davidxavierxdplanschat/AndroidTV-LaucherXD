@@ -24,4 +24,13 @@ class RedShortcutTest {
     @Test fun trataFalhaAoAbrir() {
         assertFalse(handleRed(KEYCODE_PROG_RED, ACTION_DOWN, 0) { throw SecurityException() })
     }
+
+    @Test fun somenteTelaInicialDoGoogle() {
+        val pkg = "com.google.android.apps.tv.launcherx"
+        assertTrue(isGoogleHome(pkg, "$pkg.home.HomeActivity"))
+        assertTrue(isGoogleHome(pkg, "$pkg.home.VanillaModeHomeActivity"))
+        assertFalse(isGoogleHome(pkg, "$pkg.settings.SettingsActivity"))
+        assertFalse(isGoogleHome("outro", "$pkg.home.HomeActivity"))
+        assertFalse(isGoogleHome(null, null))
+    }
 }
