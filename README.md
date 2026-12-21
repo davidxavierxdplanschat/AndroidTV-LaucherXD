@@ -23,8 +23,10 @@ David Xavier é o criador da **XD Plans**, que desenvolve sites profissionais, l
 
 ## Estado atual
 
-A versão 1.0 de depuração foi compilada, instalada e aberta na Artemis (Philips 4K). O Android confirmou a tela inicial em primeiro plano. A validação completa com o controle físico e a escolha como HOME padrão ainda estão pendentes.
+A versão 1.0 de depuração foi compilada, instalada e aberta na Artemis (Philips 4K). O Android confirmou a tela inicial em primeiro plano. Na Artemis, o Android exibiu a confirmação para definir o Launcher XD como app de início. A escolha final cabe ao usuário.
 
+- Quando o XD ainda não é a tela inicial padrão, o app pergunta se você deseja defini-lo. “Agora não” ou Voltar no convite guarda a preferência localmente e suspende novos convites automáticos. Em Configurações → Tela inicial padrão, consulte o estado e escolha Definir para tentar novamente.
+- O app usa RoleManager com ROLE_HOME a partir do Android 10, quando disponível. Se o pedido não puder ser aberto, tenta os ajustes de tela inicial e de apps padrão. Se nenhuma tela abrir, exibe um aviso. Ao voltar, verifica a escolha real sem repetir o pedido imediatamente.
 - Relógio de 24 horas, data em português e saudação por horário.
 - Grade em ordem alfabética com favoritos primeiro. O PackageManager consulta entradas de TV e convencionais, uma por pacote, priorizando a de TV. Serviços sem tela de abertura e o próprio Launcher XD ficam fora da grade.
 - Use as setas para navegar, OK para abrir e OK longo ou Menu para alternar favoritos. O foco recebe borda e ampliação.
@@ -84,7 +86,7 @@ Confira se aparece `br.com.xdplans.launcher/.MainActivity`. Navegue até a últi
 
 ### Definir como tela inicial
 
-Pressione Home. Se aparecer o seletor, escolha Launcher XD e Sempre. Outra opção, quando disponível, é Configurações → Apps → Apps padrão → App de início. Para reverter, escolha o launcher original no mesmo menu. Alguns firmwares Philips bloqueiam a troca. Nesse caso, abra o Launcher XD pela lista de apps e mantenha o launcher de fábrica habilitado.
+Escolha “Sim, deixar como padrão” no convite ou use Configurações → Tela inicial padrão → Definir no Launcher XD. Confirme no Android e pressione o botão de início do controle para testar. Se aparecer o seletor, escolha Launcher XD e Sempre. Outra opção, quando disponível, é Configurações → Apps → Apps padrão → App de início. Para reverter, escolha o launcher original no mesmo menu. Alguns firmwares Philips bloqueiam a troca. Nesse caso, abra o Launcher XD pela lista de apps e mantenha o launcher de fábrica habilitado.
 
 ---
 
