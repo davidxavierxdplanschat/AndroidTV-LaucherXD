@@ -19,6 +19,7 @@ class MainActivity : ComponentActivity() {
     private var recent by mutableStateOf(emptyList<String>())
     private var refresh: Job? = null
 
+    private var redEnabled by mutableStateOf(false)
     private var redPress by mutableIntStateOf(0)
     private var shortcutPanel by mutableStateOf(false)
     private val home by lazy { DefaultHome(this) }
@@ -66,9 +67,19 @@ class MainActivity : ComponentActivity() {
                 }
                 return@setContent
             }
+            val shortcutReady = redEnabled && RedShortcut.connected
+            LaunchedEffect(shortcutReady, prompt, apps != null) {
+                if (shortcutReady && !prompt && apps != null && !prefs.getBoolean("redTipShown", false)) {
+                    delay(900)
+                    Toast.makeText(this@MainActivity,
+                        "Aperte o botão vermelho do controle para abrir o Launcher XD.",
+                        Toast.LENGTH_LONG).show()
+                    prefs.edit().putBoolean("redTipShown", true).apply()
+                }
+            }
             Home(apps, catalog, favorites, recent, history, blue,
                 isHome = isHome, prompt = prompt,
-                redPress = redPress, shortcutStatus = if (RedShortcut.connected) "Acesso ativo" else "Configurar",
+                shortcutReady = shortcutReady, redPress = redPress, shortcutStatus = if (RedShortcut.connected) "Acesso ativo" else "Configurar",
                 accessibility = { shortcutPanel = true },
                 dismiss = {
                     prompt = false
@@ -105,6 +116,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        redEnabled = prefs.getBoolean("red", false)
         val wasHome = isHome
         isHome = home.isDefault()
         if (isHome) prompt = false

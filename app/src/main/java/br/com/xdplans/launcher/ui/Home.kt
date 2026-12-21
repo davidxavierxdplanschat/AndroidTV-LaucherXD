@@ -23,13 +23,12 @@ import androidx.tv.material3.*
 import br.com.xdplans.launcher.R
 import br.com.xdplans.launcher.data.*
 import java.text.Normalizer
-import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
-import java.util.Locale
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.clip
 import kotlinx.coroutines.*
 
 private val muted = Color(0xFFBCBCC4)
-private val LocalAccent = staticCompositionLocalOf { Color.Red }
+internal val LocalAccent = staticCompositionLocalOf { Color.Red }
 
 internal fun String.foldName() = Normalizer.normalize(lowercase(), Normalizer.Form.NFD)
     .filter { it.category != CharCategory.NON_SPACING_MARK }
@@ -39,13 +38,15 @@ fun Home(
     apps: List<Entry>?, catalog: Catalog, favorites: Set<String>, recent: List<String>,
     history: Boolean, blue: Boolean, open: (Entry) -> Unit, favorite: (String) -> Unit,
     isHome: Boolean, prompt: Boolean, dismiss: () -> Unit, define: () -> Unit,
-    redPress: Int, shortcutStatus: String, accessibility: () -> Unit,
+    shortcutReady: Boolean, redPress: Int, shortcutStatus: String, accessibility: () -> Unit,
     toggleHistory: () -> Unit, toggleColor: () -> Unit, settings: () -> Unit
 ) {
     var config by remember(redPress) { mutableStateOf(false) }
     var search by remember(redPress) { mutableStateOf(false) }
     var query by remember(redPress) { mutableStateOf("") }
+    var all by remember(redPress) { mutableStateOf(false) }
     val first = remember { FocusRequester() }
+    val initial = remember { FocusRequester() }
     val results = remember(apps, favorites, query) {
         val term = query.foldName()
         apps.orEmpty().filter { term in it.name.foldName() }.sortedByDescending { it.id in favorites }
@@ -53,103 +54,131 @@ fun Home(
     val last = if (history && query.isEmpty()) recent.mapNotNull { id ->
         apps?.find { it.id == id }
     } else emptyList()
+    val library = all || query.isNotEmpty()
+    val pinned = results.filter { it.id in favorites }
+    val featured = if (pinned.isEmpty()) results.take(5) else pinned
     // Voltar nunca encerra a tela inicial.
-    BackHandler { if (config) config = false else if (query.isNotEmpty()) query = "" else first.requestFocus() }
+    BackHandler {
+        when {
+            config -> config = false
+            query.isNotEmpty() -> query = ""
+            all -> all = false
+            else -> first.requestFocus()
+        }
+    }
     CompositionLocalProvider(LocalAccent provides if (blue) Color(0xFF47BAFF) else Color(0xFFFF233D)) {
         MaterialTheme {
-            Column(Modifier.fillMaxSize().background(Color.Black).padding(36.dp, 20.dp)) {
-                Clock()
-                Spacer(Modifier.height(14.dp))
-                if (config) {
-                    Text("Configurações", fontSize = 24.sp, color = Color.White)
-                    Spacer(Modifier.height(12.dp))
-                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                        Action("Recentes · " + if (history) "visíveis" else "ocultos",
-                            Modifier.focusRequester(first), toggleHistory)
-                        Action("Destaque · " + if (blue) "azul" else "vermelho XD", click = toggleColor)
-                        Action(
-                            if (isHome) "Tela inicial padrão · XD selecionado"
-                            else "Tela inicial padrão · Não é padrão · Definir",
-                            click = if (isHome) settings else define
-                        )
-                        Action("Início e atalhos · $shortcutStatus",
-                            click = accessibility)
-                        Action("Configurações do Android TV", click = settings)
-                        Action("Voltar", click = { config = false })
-                    }
-                } else {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Action(query.ifEmpty { "Buscar apps" }, Modifier.focusRequester(first).widthIn(max = 280.dp)) {
-                            search = true
+            Box(Modifier.fillMaxSize().background(Color.Black)) {
+                Image(painterResource(R.drawable.cinema), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+                Column(Modifier.fillMaxSize().padding(horizontal = 30.dp, vertical = 14.dp)) {
+                    if (!config) CinemaHeader({ search = true }, { config = true }, Modifier.focusRequester(first))
+                    CinemaClock()
+                    if (config) {
+                        Text("Configurações", fontSize = 24.sp, color = Color.White)
+                        Spacer(Modifier.height(12.dp))
+                        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                            Action("Recentes · " + if (history) "visíveis" else "ocultos",
+                                Modifier.focusRequester(first), toggleHistory)
+                            Action("Destaque · " + if (blue) "azul" else "vermelho XD", click = toggleColor)
+                            Action(
+                                if (isHome) "Tela inicial padrão · XD selecionado"
+                                else "Tela inicial padrão · Não é padrão · Definir",
+                                click = if (isHome) settings else define
+                            )
+                            Action("Início e atalhos · $shortcutStatus",
+                                click = accessibility)
+                            Action("Configurações do Android TV", click = settings)
+                            Action("Voltar", click = { config = false })
                         }
-                        if (query.isNotEmpty()) Action("Limpar") { query = "" }
-                        Action("Configurações") { config = true }
-                    }
-                    val state = rememberLazyGridState()
-                    LaunchedEffect(query, redPress) { state.scrollToItem(0) }
-                    LazyVerticalGrid(
-                        GridCells.Fixed(5), Modifier.weight(1f).fillMaxWidth(), state,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                        contentPadding = PaddingValues(6.dp, 10.dp)
-                    ) {
-                        if (last.isNotEmpty()) {
-                            heading("Recentes")
-                            items(last, key = { "recent:" + it.id }) {
-                                Tile(it, catalog, it.id in favorites, open, favorite)
+                    } else {
+                        val state = key(library, query, redPress) { rememberLazyGridState() }
+                        LaunchedEffect(library, query, redPress, results.isEmpty(), prompt) {
+                            state.scrollToItem(0)
+                            if (!prompt && results.isNotEmpty()) {
+                                withFrameNanos { }
+                                initial.requestFocus()
                             }
                         }
-                        heading(when {
-                            apps == null -> "Carregando aplicativos…"
-                            results.isEmpty() -> "Nenhum aplicativo encontrado"
-                            query.isNotEmpty() -> "Resultados · ${results.size}"
-                            else -> "Todos os aplicativos · ${results.size}"
-                        })
-                        items(results, key = { it.id }) {
-                            Tile(it, catalog, it.id in favorites, open, favorite)
+                        LazyVerticalGrid(
+                            GridCells.Fixed(5), Modifier.weight(1f).fillMaxWidth(), state,
+                            horizontalArrangement = Arrangement.spacedBy(9.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            contentPadding = PaddingValues(5.dp, 9.dp)
+                        ) {
+                            if (results.isEmpty()) {
+                                heading(if (apps == null) "Carregando aplicativos…" else "Nenhum aplicativo encontrado")
+                            } else {
+                                val shown = if (library) results else featured
+                                heading(when {
+                                    query.isNotEmpty() -> "Busca · $query   /   Voltar para limpar"
+                                    library -> "Todos os apps"
+                                    pinned.isEmpty() -> "Aplicativos"
+                                    else -> "Favoritos"
+                                }, if (!library && pinned.isNotEmpty()) "★" else "")
+                                itemsIndexed(shown, key = { _, item -> item.id }) { index, item ->
+                                    Tile(item, catalog, library && item.id in favorites, open, favorite,
+                                        if (index == 0) Modifier.focusRequester(initial) else Modifier)
+                                }
+                            }
+                            if (!library && results.isNotEmpty()) {
+                                heading(if (last.isNotEmpty()) "Recentes" else "Biblioteca",
+                                    if (last.isNotEmpty()) "↶" else "")
+                                items(last.take(4), key = { "recent:" + it.id }) {
+                                    Tile(it, catalog, false, open, favorite, Modifier)
+                                }
+                                item(key = "all") {
+                                    Panel(Modifier, { all = true }) {
+                                        Column(Modifier.fillMaxWidth().aspectRatio(16f/9),
+                                            verticalArrangement = Arrangement.Center,
+                                            horizontalAlignment = Alignment.CenterHorizontally) {
+                                            repeat(3) {
+                                                Row {
+                                                    repeat(3) {
+                                                        Box(Modifier.padding(1.4.dp).size(9.dp)
+                                                            .background(Color.White, RoundedCornerShape(2.dp)))
+                                                    }
+                                                }
+                                            }
+                                            Text("Todos os apps", Modifier.padding(top = 6.dp),
+                                                color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("XD PLANS", color = LocalAccent.current, fontWeight = FontWeight.Bold)
-                    Text(if (config) "Voltar para a tela inicial" else "OK abre   ·   Segure OK ou use Menu para favoritar", color = muted)
+                    CinemaFooter(shortcutReady && !config)
                 }
             }
-            LaunchedEffect(config, redPress) { first.requestFocus() }
+            LaunchedEffect(config, redPress, results.isEmpty()) {
+                if (config || results.isEmpty()) first.requestFocus()
+            }
             if (prompt && !isHome) HomePrompt(define, dismiss)
             else if (search) Search(query, { search = false }) { query = it.trim(); search = false }
         }
     }
 }
 
-private fun LazyGridScope.heading(title: String) {
+private fun LazyGridScope.heading(title: String, symbol: String = "") {
     item(span = { GridItemSpan(maxLineSpan) }) {
-        Text(title, fontSize = 17.sp, color = Color.White, fontWeight = FontWeight.Bold)
-    }
-}
-
-@Composable
-private fun Clock() {
-    var now by remember { mutableStateOf(ZonedDateTime.now()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            now = ZonedDateTime.now()
-            delay(60000L - System.currentTimeMillis() % 60000L)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (symbol == "↶") {
+                val tint = LocalAccent.current
+                Canvas(Modifier.padding(end = 9.dp).size(22.dp)) {
+                    val r = size.width / 2
+                    val line = r * .16f
+                    drawArc(tint, 176f, 325f, false, style = androidx.compose.ui.graphics.drawscope.Stroke(line))
+                    fun point(x: Float, y: Float) = androidx.compose.ui.geometry.Offset(x*r, y*r)
+                    drawLine(tint, point(-.26f,.7f), point(0f,1.1f), line)
+                    drawLine(tint, point(0f,1.1f), point(.37f,.77f), line)
+                    drawLine(tint, center, point(1f,.38f), line)
+                    drawLine(tint, center, point(1.43f,1.3f), line)
+                }
+            } else if (symbol.isNotEmpty()) Text(symbol, Modifier.padding(end = 9.dp),
+                color = LocalAccent.current, fontSize = 26.sp, lineHeight = 29.sp)
+            Text(title, fontSize = 22.sp, lineHeight = 29.sp, color = Color.White,
+                fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-    }
-    val date = remember { DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM 'de' yyyy", Locale.forLanguageTag("pt-BR")) }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Image(painterResource(R.drawable.xd), null, Modifier.size(78.dp))
-        Column(Modifier.weight(1f).padding(start = 14.dp)) {
-            Text(when (now.hour) {
-                in 5..11 -> "Bom dia"
-                in 12..17 -> "Boa tarde"
-                else -> "Boa noite"
-            }, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color.White)
-            Text(now.format(date), color = muted, fontSize = 17.sp)
-        }
-        Text(now.format(DateTimeFormatter.ofPattern("HH:mm")), fontSize = 58.sp,
-            fontWeight = FontWeight.Bold, color = Color.White)
     }
 }
 
@@ -161,6 +190,7 @@ private fun Panel(modifier: Modifier, click: () -> Unit, hold: (() -> Unit)? = n
         onClick = click, onLongClick = hold, modifier = modifier,
         shape = ClickableSurfaceDefaults.shape(shape),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.04f),
+        glow = ClickableSurfaceDefaults.glow(focusedGlow = Glow(LocalAccent.current.copy(alpha = .65f), 12.dp)),
         border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(3.dp, LocalAccent.current), shape = shape)),
         colors = ClickableSurfaceDefaults.colors(containerColor = Color(0xFF171719), focusedContainerColor = Color(0xFF303035))
     ) { content() }
@@ -175,26 +205,30 @@ internal fun Action(label: String, modifier: Modifier = Modifier, click: () -> U
 }
 
 @Composable
-private fun Tile(app: Entry, catalog: Catalog, starred: Boolean, open: (Entry) -> Unit, favorite: (String) -> Unit) {
-    val icon by produceState<ImageBitmap?>(null, app.component) {
-        value = withContext(Dispatchers.IO) { catalog.icon(app)?.asImageBitmap() }
+private fun Tile(app: Entry, catalog: Catalog, starred: Boolean, open: (Entry) -> Unit,
+                 favorite: (String) -> Unit, modifier: Modifier) {
+    val art by produceState<Artwork?>(null, app.component) {
+        value = withContext(Dispatchers.IO) { catalog.art(app) }
     }
-    Panel(Modifier.onPreviewKeyEvent {
+    Panel(modifier.onPreviewKeyEvent {
         if (it.key != Key.Menu) false else {
             if (it.type == KeyEventType.KeyUp) favorite(app.id)
             true
         }
     }, { open(app) }, { favorite(app.id) }) {
-        Box(Modifier.fillMaxWidth().padding(8.dp)) {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.size(54.dp), contentAlignment = Alignment.Center) {
-                    icon?.let { Image(it, null, Modifier.fillMaxSize()) }
-                        ?: Text(app.name.take(1), color = Color.White, fontSize = 26.sp)
+        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9).clip(RoundedCornerShape(10.dp))) {
+            val image = art
+            if (image != null && image.wide) {
+                Image(image.bitmap.asImageBitmap(), app.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            } else {
+                Column(Modifier.fillMaxSize().padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center) {
+                    image?.let { Image(it.bitmap.asImageBitmap(), null, Modifier.size(48.dp)) }
+                    Text(app.name, color = Color.White, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Text(app.name, Modifier.padding(top = 5.dp), color = Color.White, fontSize = 15.sp,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (starred) Text("★", Modifier.align(Alignment.TopEnd), color = LocalAccent.current, fontSize = 19.sp)
+            if (starred) Text("★", Modifier.align(Alignment.TopEnd).padding(5.dp),
+                color = LocalAccent.current, fontSize = 19.sp)
         }
     }
 }

@@ -13,10 +13,12 @@ data class Entry(val component: ComponentName, val name: String) {
     val id get() = component.packageName
 }
 
+data class Artwork(val bitmap: Bitmap, val wide: Boolean)
+
 class Catalog(context: Context) {
     private val pm = context.packageManager
     private val self = context.packageName
-    private val icons = LruCache<ComponentName, Bitmap>(48)
+    private val artwork = LruCache<ComponentName, Artwork>(24)
 
     // A entrada de TV tem prioridade quando o pacote também oferece a versão móvel.
     @Suppress("DEPRECATION")
@@ -34,9 +36,21 @@ class Catalog(context: Context) {
             .sortedWith(compareBy(order) { it.name })
     }
 
-    fun icon(app: Entry): Bitmap? = icons.get(app.component) ?: runCatching {
-        pm.getActivityIcon(app.component).toBitmap(144, 144).also { icons.put(app.component, it) }
-    }.getOrNull()
+    // Banners horizontais da própria TV, com limite de resolução para o cache.
+    fun art(app: Entry): Artwork? {
+        artwork.get(app.component)?.let { return it }
+        val banner = runCatching {
+            pm.getActivityBanner(app.component) ?: pm.getApplicationBanner(app.id)
+        }.getOrNull()
+        val result = runCatching {
+            banner?.takeIf { it.intrinsicWidth > it.intrinsicHeight }?.let {
+                Artwork(it.toBitmap(320, 180), true)
+            }
+        }.getOrNull() ?: runCatching {
+            Artwork(pm.getActivityIcon(app.component).toBitmap(128, 128), false)
+        }.getOrNull()
+        return result?.also { artwork.put(app.component, it) }
+    }
 }
 
 fun nextRecent(previous: List<String>, id: String) =

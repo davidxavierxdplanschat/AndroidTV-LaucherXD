@@ -31,7 +31,8 @@ A versão 1.0 de depuração foi compilada, instalada e aberta na Artemis (Phili
 - Grade em ordem alfabética com favoritos primeiro. O PackageManager consulta entradas de TV e convencionais, uma por pacote, priorizando a de TV. Serviços sem tela de abertura e o próprio Launcher XD ficam fora da grade.
 - Use as setas para navegar, OK para abrir e OK longo ou Menu para alternar favoritos. O foco recebe borda e ampliação.
 - Buscar apps abre o teclado da TV. A busca ignora acentos e maiúsculas.
-- Os cinco aplicativos distintos abertos mais recentemente pelo launcher ficam em uma linha. Ocultar recentes preserva o histórico. Favoritos, histórico e preferências ficam no dispositivo.
+- A tela Cinema XD usa banners dos aplicativos instalados, com ícone e nome como alternativa. A primeira linha mostra favoritos ou, até você escolher o primeiro, cinco aplicativos. Abra **Todos os apps** para acessar a grade completa.
+- A linha de recentes mostra até quatro aplicativos e reserva espaço para Todos os apps. Ocultar recentes preserva o histórico. Favoritos, histórico e preferências ficam no dispositivo.
 - Configurações alterna a linha de recentes e o destaque vermelho XD ou azul e dá acesso aos ajustes do Android TV.
 - Há uma inicial de reserva para ícones indisponíveis e mensagens para lista vazia e falha de abertura.
 
@@ -42,7 +43,7 @@ O mínimo é Android TV 8.0 (API 26), para usar java.time diretamente. O app dec
 Primeiro, escolha o Launcher XD como tela inicial. Depois, em **Início e atalhos**, confira para onde o Android encaminha HOME. Em alguns modelos, o sistema registra a escolha do XD, mas continua abrindo o Google TV Home.
 
 - **Abrir XD após o Google TV Home** solicita a abertura do XD quando o serviço detecta a tela inicial do Google TV. Isso inclui a abertura manual dessa tela. O Google TV pode aparecer brevemente. Ao ligar a TV, o recurso depende de o serviço já estar ativo e de a TV abrir a tela inicial. Retomar HDMI ou outro app não aciona essa opção.
-- **Atalho extra no botão vermelho** abre a grade do XD e substitui a função original da tecla colorida. As outras teclas continuam disponíveis.
+- **Atalho extra no botão vermelho** abre a grade do XD e substitui a função original da tecla colorida. As outras teclas continuam disponíveis. Com o atalho ativo, o XD exibe uma dica temporária uma vez por instalação e mantém o lembrete no rodapé.
 
 As duas opções começam desligadas. Para usar uma delas, marque Sim, escolha **Abrir Acessibilidade** e ative **Launcher XD · Início e atalhos** em Serviços. Volte e conclua. Você pode mudar as escolhas em Configurações → Início e atalhos ou em Configuração no próprio serviço. Para revogar o acesso, desative o serviço na TV.
 
