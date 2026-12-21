@@ -37,11 +37,16 @@ A versão 1.0 de depuração foi compilada, instalada e aberta na Artemis (Phili
 
 O mínimo é Android TV 8.0 (API 26), para usar java.time diretamente. O app declara consultas específicas no manifesto e dispensa QUERY_ALL_PACKAGES, acesso à internet e permissão de estatísticas de uso.
 
-### Atalho do botão vermelho
+### Primeira abertura e atalhos
 
-Em **Configurações → Botão vermelho**, abra Acessibilidade na TV. Em Serviços, selecione **Launcher XD · Botão vermelho** e confirme a ativação. Para testar, abra outro app e pressione a tecla vermelha colorida do controle uma vez. A grade do XD deve aparecer. O botão de energia e o HOME continuam com as funções da TV.
+Primeiro, escolha o Launcher XD como tela inicial. Depois, em **Início e atalhos**, confira para onde o Android encaminha HOME. Em alguns modelos, o sistema registra a escolha do XD, mas continua abrindo o Google TV Home.
 
-O serviço opcional recebe eventos de teclas do Android, trata apenas PROG_RED e deixa as outras teclas passarem. Não acessa o conteúdo da tela, não grava teclas e não envia dados. Enquanto ativo, substitui a função original do vermelho nos apps que entregam essa tecla ao serviço. Para restaurá-la, desligue o serviço em Acessibilidade. O funcionamento depende do controle e do firmware.
+- **Abrir XD após o Google TV Home** solicita a abertura do XD quando o serviço detecta a tela inicial do Google TV. Isso inclui a abertura manual dessa tela. O Google TV pode aparecer brevemente. Ao ligar a TV, o recurso depende de o serviço já estar ativo e de a TV abrir a tela inicial. Retomar HDMI ou outro app não aciona essa opção.
+- **Atalho extra no botão vermelho** abre a grade do XD e substitui a função original da tecla colorida. As outras teclas continuam disponíveis.
+
+As duas opções começam desligadas. Para usar uma delas, marque Sim, escolha **Abrir Acessibilidade** e ative **Launcher XD · Início e atalhos** em Serviços. Volte e conclua. Você pode mudar as escolhas em Configurações → Início e atalhos ou em Configuração no próprio serviço. Para revogar o acesso, desative o serviço na TV.
+
+Conforme a opção escolhida, o serviço recebe mudanças de janela do pacote do Google TV ou eventos de teclas. Ele verifica a atividade de início e a tecla PROG_RED sem ler o conteúdo das janelas, gravar eventos ou enviar dados. O launcher não exibe anúncios.
 
 ## Como rodar
 
@@ -92,7 +97,7 @@ Confira se aparece `br.com.xdplans.launcher/.MainActivity`. Navegue até a últi
 
 ### Definir como tela inicial
 
-Escolha “Sim, deixar como padrão” no convite ou use Configurações → Tela inicial padrão → Definir no Launcher XD. Confirme no Android e pressione o botão de início do controle para testar. Se aparecer o seletor, escolha Launcher XD e Sempre. Outra opção, quando disponível, é Configurações → Apps → Apps padrão → App de início. Para reverter, escolha o launcher original no mesmo menu. Alguns firmwares Philips bloqueiam a troca. Nesse caso, abra o Launcher XD pela lista de apps e mantenha o launcher de fábrica habilitado.
+Escolha “Sim, deixar como padrão” no convite ou use Configurações → Tela inicial padrão → Definir no Launcher XD. Confirme no Android e pressione o botão de início do controle para testar. Se aparecer o seletor, escolha Launcher XD e Sempre. Outra opção, quando disponível, é Configurações → Apps → Apps padrão → App de início. Para reverter, desligue a opção de abertura após o Google TV Home e escolha o launcher original no mesmo menu. Alguns firmwares Philips bloqueiam a troca. Nesse caso, abra o Launcher XD pela lista de apps e mantenha o launcher de fábrica habilitado.
 
 ---
 
