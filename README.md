@@ -23,16 +23,68 @@ David Xavier é o criador da **XD Plans**, que desenvolve sites profissionais, l
 
 ## Estado atual
 
-Projeto em construção. Primeira versão planejada:
+A versão 1.0 de depuração foi compilada, instalada e aberta na Artemis (Philips 4K). O Android confirmou a tela inicial em primeiro plano. A validação completa com o controle físico e a escolha como HOME padrão ainda estão pendentes.
 
-- Tela inicial com relógio grande e data em português
-- Grade com os aplicativos instalados na TV, com foco claro na navegação por controle remoto
-- Abertura do aplicativo com o botão OK
-- Tema escuro XD Plans, tipografia grande e legível de longe
+- Relógio de 24 horas, data em português e saudação por horário.
+- Grade em ordem alfabética com favoritos primeiro. O PackageManager consulta entradas de TV e convencionais, uma por pacote, priorizando a de TV. Serviços sem tela de abertura e o próprio Launcher XD ficam fora da grade.
+- Use as setas para navegar, OK para abrir e OK longo ou Menu para alternar favoritos. O foco recebe borda e ampliação.
+- Buscar apps abre o teclado da TV. A busca ignora acentos e maiúsculas.
+- Os cinco aplicativos distintos abertos mais recentemente pelo launcher ficam em uma linha. Ocultar recentes preserva o histórico. Favoritos, histórico e preferências ficam no dispositivo.
+- Configurações alterna a linha de recentes e o destaque vermelho XD ou azul e dá acesso aos ajustes do Android TV.
+- Há uma inicial de reserva para ícones indisponíveis e mensagens para lista vazia e falha de abertura.
 
-## Como rodar (em breve)
+O mínimo é Android TV 8.0 (API 26), para usar java.time diretamente. O app declara consultas específicas no manifesto e dispensa QUERY_ALL_PACKAGES, acesso à internet e permissão de estatísticas de uso.
 
-Instruções de compilação no Android Studio e instalação na TV por Wi-Fi debugging serão adicionadas conforme o projeto avançar.
+## Como rodar
+
+### Compilar no Kubuntu
+
+1. Instale o JDK com `sudo apt update && sudo apt install openjdk-17-jdk`. Abra a raiz do repositório no Android Studio e escolha JDK 17 em Settings → Build Tools → Gradle → Gradle JDK.
+2. Em SDK Manager, instale Android SDK Platform 35, Build-Tools 35.0.0 e Platform-Tools. Sincronize o projeto. O Gradle Wrapper já vem no repositório.
+3. Na raiz, execute os comandos abaixo. Ajuste o caminho se o SDK estiver em outra pasta.
+
+```bash
+export ANDROID_HOME="$HOME/Android/Sdk"
+export PATH="$ANDROID_HOME/platform-tools:$PATH"
+./gradlew assembleDebug testDebugUnitTest lintDebug
+```
+
+O APK fica em `app/build/outputs/apk/debug/app-debug.apk`. Para atualizar com `-r`, mantenha a mesma chave de depuração. Se a assinatura mudar, reinstalar após desinstalar remove as preferências locais.
+
+### Instalar na Artemis por Wi-Fi
+
+Com PC e TV na mesma rede, abra Sobre na TV e pressione OK sete vezes em Número da versão ou Compilação para liberar as opções do desenvolvedor. Ative Depuração sem fio e abra Parear dispositivo com código. Os nomes dos menus variam conforme o firmware.
+
+```bash
+IP=192.168.15.2
+read -p "Porta de pareamento exibida na TV: " PAIR
+adb pair "$IP:$PAIR"
+# Digite o código quando solicitado. Confira a conexão automática.
+adb devices -l
+```
+
+Se a Philips aparecer como `device`, use o identificador da primeira coluna, inclusive se terminar em `._adb-tls-connect._tcp`. Se não aparecer, volte à tela principal de Depuração sem fio e use a porta de **conexão** exibida ali.
+
+```bash
+read -p "Porta de conexão: " PORT
+adb connect "$IP:$PORT"
+adb devices -l
+```
+
+Escolha apenas a linha da Philips com estado `device`.
+
+```bash
+read -p "Identificador da TV: " TV
+adb -s "$TV" install -r app/build/outputs/apk/debug/app-debug.apk
+adb -s "$TV" shell am start -W -n br.com.xdplans.launcher/.MainActivity
+adb -s "$TV" shell dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity'
+```
+
+Confira se aparece `br.com.xdplans.launcher/.MainActivity`. Navegue até a última linha, favorite e desfavorite, busque com o teclado, abra um app e volte. Confira recentes, destaque e persistência após reabrir. Desative a depuração sem fio ao terminar.
+
+### Definir como tela inicial
+
+Pressione Home. Se aparecer o seletor, escolha Launcher XD e Sempre. Outra opção, quando disponível, é Configurações → Apps → Apps padrão → App de início. Para reverter, escolha o launcher original no mesmo menu. Alguns firmwares Philips bloqueiam a troca. Nesse caso, abra o Launcher XD pela lista de apps e mantenha o launcher de fábrica habilitado.
 
 ---
 
