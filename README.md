@@ -1,3 +1,5 @@
+![Android TV Launcher XD](docs/banner-launcher-xd.webp)
+
 # Android TV Launcher XD
 
 Launcher para **Android TV** criado por **David Xavier**, pela **XD Plans**.
