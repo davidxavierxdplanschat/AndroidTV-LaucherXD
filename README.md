@@ -100,6 +100,14 @@ Confira se aparece `br.com.xdplans.launcher/.MainActivity`. Navegue até a últi
 
 Escolha “Sim, deixar como padrão” no convite ou use Configurações → Tela inicial padrão → Definir no Launcher XD. Confirme no Android e pressione o botão de início do controle para testar. Se aparecer o seletor, escolha Launcher XD e Sempre. Outra opção, quando disponível, é Configurações → Apps → Apps padrão → App de início. Para reverter, desligue a opção de abertura após o Google TV Home e escolha o launcher original no mesmo menu. Alguns firmwares Philips bloqueiam a troca. Nesse caso, abra o Launcher XD pela lista de apps e mantenha o launcher de fábrica habilitado.
 
+## Contribua com o projeto
+
+O Launcher XD é código aberto e gratuito, e a ajuda de outros programadores é muito bem-vinda para dar continuidade ao projeto: código, testes em TVs diferentes, relatos de problema e ideias.
+
+- Leia o [guia de contribuição](CONTRIBUTING.md) para saber como rodar, testar e enviar sua melhoria.
+- Veja o projeto apresentado na área de aplicativos gratuitos da XD Plans: https://www.xdplans.com.br/apps-gratuitos/launcher-xd
+- Licença: [MIT](LICENSE)
+
 ---
 
 Feito por David Xavier · XD Plans
