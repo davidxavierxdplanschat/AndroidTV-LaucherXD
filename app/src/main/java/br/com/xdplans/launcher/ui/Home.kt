@@ -39,11 +39,12 @@ fun Home(
     apps: List<Entry>?, catalog: Catalog, favorites: Set<String>, recent: List<String>,
     history: Boolean, blue: Boolean, open: (Entry) -> Unit, favorite: (String) -> Unit,
     isHome: Boolean, prompt: Boolean, dismiss: () -> Unit, define: () -> Unit,
+    redPress: Int, redActive: Boolean, accessibility: () -> Unit,
     toggleHistory: () -> Unit, toggleColor: () -> Unit, settings: () -> Unit
 ) {
-    var config by remember { mutableStateOf(false) }
-    var search by remember { mutableStateOf(false) }
-    var query by remember { mutableStateOf("") }
+    var config by remember(redPress) { mutableStateOf(false) }
+    var search by remember(redPress) { mutableStateOf(false) }
+    var query by remember(redPress) { mutableStateOf("") }
     val first = remember { FocusRequester() }
     val results = remember(apps, favorites, query) {
         val term = query.foldName()
@@ -62,17 +63,20 @@ fun Home(
                 if (config) {
                     Text("Configurações", fontSize = 24.sp, color = Color.White)
                     Spacer(Modifier.height(12.dp))
-                    Action("Recentes · " + if (history) "visíveis" else "ocultos",
-                        Modifier.focusRequester(first), toggleHistory)
-                    Action("Destaque · " + if (blue) "azul" else "vermelho XD", click = toggleColor)
-                    Action(
-                        if (isHome) "Tela inicial padrão · É padrão"
-                        else "Tela inicial padrão · Não é padrão · Definir",
-                        click = if (isHome) settings else define
-                    )
-                    Action("Configurações do Android TV", click = settings)
-                    Action("Voltar", click = { config = false })
-                    Spacer(Modifier.weight(1f))
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                        Action("Recentes · " + if (history) "visíveis" else "ocultos",
+                            Modifier.focusRequester(first), toggleHistory)
+                        Action("Destaque · " + if (blue) "azul" else "vermelho XD", click = toggleColor)
+                        Action(
+                            if (isHome) "Tela inicial padrão · É padrão"
+                            else "Tela inicial padrão · Não é padrão · Definir",
+                            click = if (isHome) settings else define
+                        )
+                        Action("Botão vermelho · " + if (redActive) "Ativo · Gerenciar" else "Ativar em Acessibilidade",
+                            click = accessibility)
+                        Action("Configurações do Android TV", click = settings)
+                        Action("Voltar", click = { config = false })
+                    }
                 } else {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Action(query.ifEmpty { "Buscar apps" }, Modifier.focusRequester(first).widthIn(max = 280.dp)) {
@@ -82,7 +86,7 @@ fun Home(
                         Action("Configurações") { config = true }
                     }
                     val state = rememberLazyGridState()
-                    LaunchedEffect(query) { state.scrollToItem(0) }
+                    LaunchedEffect(query, redPress) { state.scrollToItem(0) }
                     LazyVerticalGrid(
                         GridCells.Fixed(5), Modifier.weight(1f).fillMaxWidth(), state,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -111,7 +115,7 @@ fun Home(
                     Text(if (config) "Voltar para a tela inicial" else "OK abre   ·   Segure OK ou use Menu para favoritar", color = muted)
                 }
             }
-            LaunchedEffect(config) { first.requestFocus() }
+            LaunchedEffect(config, redPress) { first.requestFocus() }
             if (prompt && !isHome) HomePrompt(define, dismiss)
             else if (search) Search(query, { search = false }) { query = it.trim(); search = false }
         }

@@ -37,6 +37,12 @@ A versão 1.0 de depuração foi compilada, instalada e aberta na Artemis (Phili
 
 O mínimo é Android TV 8.0 (API 26), para usar java.time diretamente. O app declara consultas específicas no manifesto e dispensa QUERY_ALL_PACKAGES, acesso à internet e permissão de estatísticas de uso.
 
+### Atalho do botão vermelho
+
+Em **Configurações → Botão vermelho**, abra Acessibilidade na TV. Em Serviços, selecione **Launcher XD · Botão vermelho** e confirme a ativação. Para testar, abra outro app e pressione a tecla vermelha colorida do controle uma vez. A grade do XD deve aparecer. O botão de energia e o HOME continuam com as funções da TV.
+
+O serviço opcional recebe eventos de teclas do Android, trata apenas PROG_RED e deixa as outras teclas passarem. Não acessa o conteúdo da tela, não grava teclas e não envia dados. Enquanto ativo, substitui a função original do vermelho nos apps que entregam essa tecla ao serviço. Para restaurá-la, desligue o serviço em Acessibilidade. O funcionamento depende do controle e do firmware.
+
 ## Como rodar
 
 ### Compilar no Kubuntu

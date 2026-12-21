@@ -19,6 +19,7 @@ class MainActivity : ComponentActivity() {
     private var recent by mutableStateOf(emptyList<String>())
     private var refresh: Job? = null
 
+    private var redPress by mutableIntStateOf(0)
     private val home by lazy { DefaultHome(this) }
     private var isHome by mutableStateOf(false)
     private var prompt by mutableStateOf(false)
@@ -34,6 +35,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (intent.action == RedShortcut.OPEN) redPress++
         checkOpening()
     }
 
@@ -53,6 +55,8 @@ class MainActivity : ComponentActivity() {
             var blue by remember { mutableStateOf(prefs.getBoolean("blue", false)) }
             Home(apps, catalog, favorites, recent, history, blue,
                 isHome = isHome, prompt = prompt,
+                redPress = redPress, redActive = RedShortcut.connected,
+                accessibility = { launchIntent(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
                 dismiss = {
                     prompt = false
                     prefs.edit().putBoolean("skipHomePrompt", true).apply()

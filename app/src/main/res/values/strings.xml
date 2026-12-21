@@ -1,0 +1,4 @@
+<resources>
+    <string name="red_name">Launcher XD · Botão vermelho</string>
+    <string name="red_description">Abre o Launcher XD com o botão vermelho do controle, inclusive em outros apps. Substitui a função original dessa tecla. O serviço recebe eventos de teclas, ignora as demais e não grava nem envia dados. Desative aqui para restaurar o botão.</string>
+</resources>
