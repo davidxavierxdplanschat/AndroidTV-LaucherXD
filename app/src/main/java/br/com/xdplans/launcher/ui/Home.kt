@@ -38,6 +38,7 @@ internal fun String.foldName() = Normalizer.normalize(lowercase(), Normalizer.Fo
 fun Home(
     apps: List<Entry>?, catalog: Catalog, favorites: Set<String>, recent: List<String>,
     history: Boolean, blue: Boolean, open: (Entry) -> Unit, favorite: (String) -> Unit,
+    isHome: Boolean, prompt: Boolean, dismiss: () -> Unit, define: () -> Unit,
     toggleHistory: () -> Unit, toggleColor: () -> Unit, settings: () -> Unit
 ) {
     var config by remember { mutableStateOf(false) }
@@ -64,6 +65,11 @@ fun Home(
                     Action("Recentes · " + if (history) "visíveis" else "ocultos",
                         Modifier.focusRequester(first), toggleHistory)
                     Action("Destaque · " + if (blue) "azul" else "vermelho XD", click = toggleColor)
+                    Action(
+                        if (isHome) "Tela inicial padrão · É padrão"
+                        else "Tela inicial padrão · Não é padrão · Definir",
+                        click = if (isHome) settings else define
+                    )
                     Action("Configurações do Android TV", click = settings)
                     Action("Voltar", click = { config = false })
                     Spacer(Modifier.weight(1f))
@@ -106,7 +112,8 @@ fun Home(
                 }
             }
             LaunchedEffect(config) { first.requestFocus() }
-            if (search) Search(query, { search = false }) { query = it.trim(); search = false }
+            if (prompt && !isHome) HomePrompt(define, dismiss)
+            else if (search) Search(query, { search = false }) { query = it.trim(); search = false }
         }
     }
 }
@@ -204,5 +211,35 @@ private fun Search(initial: String, dismiss: () -> Unit, apply: (String) -> Unit
             Action("Buscar") { apply(text) }
         }
         LaunchedEffect(Unit) { field.requestFocus(); keyboard?.show() }
+    }
+}
+
+@Composable
+private fun HomePrompt(define: () -> Unit, dismiss: () -> Unit) {
+    val red = Color(0xFFFF233D)
+    val confirm = remember { FocusRequester() }
+    Dialog(onDismissRequest = dismiss) {
+        CompositionLocalProvider(LocalAccent provides red) {
+            Column(
+                Modifier.width(520.dp).background(Color(0xFF09090B), RoundedCornerShape(20.dp))
+                    .border(1.dp, Color(0xFF512027), RoundedCornerShape(20.dp)).padding(28.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Image(painterResource(R.drawable.xd), null, Modifier.size(50.dp))
+                    Text("XD PLANS", Modifier.padding(start = 10.dp), color = red,
+                        fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                }
+                Text("Você quer deixar o Launcher XD como tela inicial padrão?",
+                    color = Color.White, fontWeight = FontWeight.Bold, fontSize = 25.sp, lineHeight = 31.sp)
+                Text("O botão de início do controle abrirá o Launcher XD. Você pode mudar isso nas configurações da TV.",
+                    color = muted, fontSize = 16.sp, lineHeight = 22.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Action("Sim, deixar como padrão", Modifier.focusRequester(confirm), define)
+                    Action("Agora não", click = dismiss)
+                }
+            }
+            LaunchedEffect(Unit) { confirm.requestFocus() }
+        }
     }
 }

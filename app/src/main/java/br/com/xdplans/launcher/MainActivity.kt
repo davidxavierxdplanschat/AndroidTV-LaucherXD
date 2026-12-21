@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.*
 import androidx.lifecycle.lifecycleScope
@@ -18,14 +19,50 @@ class MainActivity : ComponentActivity() {
     private var recent by mutableStateOf(emptyList<String>())
     private var refresh: Job? = null
 
+    private val home by lazy { DefaultHome(this) }
+    private var isHome by mutableStateOf(false)
+    private var prompt by mutableStateOf(false)
+    private val chooser = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        // O firmware pode devolver RESULT_CANCELED mesmo após mudar a preferência.
+        isHome = home.isDefault()
+    }
+
+    private fun checkOpening() {
+        isHome = home.isDefault()
+        prompt = !isHome && !prefs.getBoolean("skipHomePrompt", false)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        checkOpening()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean("prompt", prompt)
+        super.onSaveInstanceState(outState)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        checkOpening()
+        if (savedInstanceState != null) prompt = prompt && savedInstanceState.getBoolean("prompt")
         recent = prefs.getString("recent", null)?.split(",").orEmpty()
         setContent {
             var favorites by remember { mutableStateOf(prefs.getStringSet("favorites", null).orEmpty()) }
             var history by remember { mutableStateOf(prefs.getBoolean("history", true)) }
             var blue by remember { mutableStateOf(prefs.getBoolean("blue", false)) }
             Home(apps, catalog, favorites, recent, history, blue,
+                isHome = isHome, prompt = prompt,
+                dismiss = {
+                    prompt = false
+                    prefs.edit().putBoolean("skipHomePrompt", true).apply()
+                },
+                define = {
+                    prompt = false
+                    if (!home.isDefault() && !home.request { chooser.launch(it) }) {
+                        Toast.makeText(this, "A TV não abriu a seleção de tela inicial. Confira os apps padrão nas configurações da TV.", Toast.LENGTH_LONG).show()
+                    }
+                },
                 open = { app ->
                     if (launchIntent(Intent.makeMainActivity(app.component))) {
                         recent = nextRecent(recent, app.id)
@@ -51,6 +88,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        val wasHome = isHome
+        isHome = home.isDefault()
+        if (isHome) prompt = false
+        else if (wasHome) prompt = !prefs.getBoolean("skipHomePrompt", false)
         refresh?.cancel()
         refresh = lifecycleScope.launch {
             apps = withContext(Dispatchers.IO) {
